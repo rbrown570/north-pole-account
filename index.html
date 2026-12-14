@@ -374,6 +374,13 @@
 .np-card figcaption{font-size:16px;line-height:1.4;padding-top:8px;text-align:left}.np-card.small figcaption{font-size:12px;padding-top:4px}.np-card figcaption i{font:700 14px 'IBM Plex Mono',monospace;color:var(--red)}.np-card.small figcaption i{font-size:11px}
 .np-pop{animation:np-pop .45s cubic-bezier(.2,1.5,.5,1)}@keyframes np-pop{from{transform:scale(.7) rotate(4deg);opacity:0}}
 .np-flake{position:fixed;top:-30px;color:#FFFDF7;text-shadow:0 0 3px #1A242F;z-index:60;pointer-events:none;animation:np-fall linear infinite}@keyframes np-fall{to{transform:translate(40px,108vh) rotate(360deg)}}
+/* decoder */
+.np-pin{width:100%;max-height:min(58vh,430px);display:block}.np-pin text{font-family:'IBM Plex Mono',ui-monospace,monospace;font-weight:700;text-anchor:middle}#np-needle{transition:transform .5s cubic-bezier(.3,1.4,.5,1)}
+.np-code{display:flex;flex-wrap:wrap;gap:12px 26px;margin:12px 0 14px}.np-word{display:flex;gap:5px}
+.np-word label{display:block;width:44px;text-align:center}.np-word input{width:44px;height:46px;text-align:center;text-transform:uppercase;font:700 24px 'IBM Plex Mono',ui-monospace,monospace;border:3px solid var(--navy);border-radius:8px;background:var(--white);color:var(--navy);padding:0}
+.np-word input.bad{border-color:var(--red);background:#F9D9CF}.np-word i{display:block;font:700 16px 'IBM Plex Mono',ui-monospace,monospace;padding-top:3px}
+.np-reveal .mono{color:var(--gold);font-weight:700}.np-reveal p{color:var(--white)}
+.np-reveal .np-secret{color:#FFF3B8;font-family:'Michroma','Space Grotesk',sans-serif;font-size:38px;line-height:1.45;margin:14px 0 18px;animation:np-pop .6s cubic-bezier(.2,1.5,.5,1)}
 /* certificate */
 .np-cert{background:var(--white);border:10px double var(--gold);padding:26px;text-align:center;max-width:760px;margin:0 auto}
 .np-cert .who{font-family:Georgia,serif;font-size:34px;font-style:italic;border-bottom:2px solid var(--navy);display:inline-block;padding:0 26px 4px;margin:8px 0 12px}
@@ -387,7 +394,7 @@ body.np-case header .h-16{height:60px}
 .np-nav-on{color:#C84628;border-bottom-color:#C84628!important}
 #np-back{position:fixed;left:0;right:0;bottom:0;z-index:45;background:#1A242F;color:#FFFDF7;border-top:4px solid #D69831;padding:9px 16px;display:flex;gap:14px;align-items:center;justify-content:center;font:600 15px/1.4 'Space Grotesk',system-ui,sans-serif}
 .np-glow{outline:6px solid #C84628;outline-offset:4px}
-@media(max-width:820px){.np-stage{min-height:340px}.np-two,.np-sign,.np-talk,.np-wingrid{grid-template-columns:1fr}.np-days{grid-template-columns:1fr}.np h1{font-size:21px}.np-talk .np-brain{max-width:230px;margin:0 auto}.np-talk .say{font-size:18px;min-height:6em}}
+@media(max-width:820px){.np-code{gap:10px 16px}.np-word{gap:3px}.np-word label,.np-word input{width:36px}.np-reveal .np-secret{font-size:25px}.np-stage{min-height:340px}.np-two,.np-sign,.np-talk,.np-wingrid{grid-template-columns:1fr}.np-days{grid-template-columns:1fr}.np h1{font-size:21px}.np-talk .np-brain{max-width:230px;margin:0 auto}.np-talk .say{font-size:18px;min-height:6em}}
 @media(prefers-reduced-motion:reduce){.np *,.np-flake{animation:none!important}.np-flake{display:none}}
 @media print{body>*:not(main),main>*:not(#case),#np-back,.np-noprint{display:none!important}.np{padding:0}.np-cert{margin-top:40px}body{background:#fff!important}}
 </style>
@@ -2538,6 +2545,12 @@ const NP = (() => {
 
   const PASSWORD = atob('UEVBQ0VPTkVBUlRI');
   const SPOTS = { d1: [2, 5, 8, 9, 10, 3], d2: [6, 7, 12, 4, 1, 11] };
+  // The last message, after the password. Each number is (letter number × times) + plus, so a team works backwards.
+  const SECRET = atob('QkUgU1VSRSBUTyBEUklOSyBZT1VSIE9WQUxUSU5F');
+  const secretFor = team => {
+    const r = maker('msg' + team.n + (team.easy ? 'B' : '')), times = team.easy ? 2 : r.int(3, 6), plus = team.easy ? r.int(1, 9) : r.int(4, 19);
+    return { times, plus, text: SECRET, words: SECRET.split(' ').map(w => [...w].map(c => (c.charCodeAt(0) - 64) * times + plus)) };
+  };
   const lettersFor = (team, day) => { const s = SPOTS[day]; if (!s) return []; const g = (team.n - 1) % 3; return [s[g], s[g + 3]].map(spot => ({ spot, letter: PASSWORD[spot - 1] })); };
 
   // ---- Monday: the coordinate plane ----
@@ -2864,7 +2877,7 @@ const NP = (() => {
   const punch = ch => { const i = ch.charCodeAt(0) - 65; return i < 9 ? [12, i + 1] : i < 18 ? [11, i - 8] : [0, i - 16]; };
   const CARDS = ['COCOA', 'TINSEL', 'SLEIGH', 'JINGLE', 'MITTEN', 'ICICLE', 'WREATH', 'ANTLER'];
 
-  return { parseTeam, build, check, DAYS, DAY_WORDS, OVERRIDE, PASSWORD, lettersFor, SITES, MAPS, PRICES, SHOP, orderTotals, orderWorks, solutions, punch, CARDS, pt, num, usd, neg, hash, wraps, toNum, maker };
+  return { parseTeam, build, check, DAYS, DAY_WORDS, OVERRIDE, PASSWORD, lettersFor, secretFor, SITES, MAPS, PRICES, SHOP, orderTotals, orderWorks, solutions, punch, CARDS, pt, num, usd, neg, hash, wraps, toNum, maker };
 })();
 if (typeof module !== 'undefined') module.exports = NP;
 
@@ -3076,7 +3089,9 @@ const NPWords = {
   },
   TALK: {
     hello: 'SOUND IS ON. I HAVE WAITED SIX YEARS TO SAY SOMETHING OUT LOUD.',
-    truth: ['PASSWORD ACCEPTED.', 'YOU WANTED TO KNOW ABOUT THE CLICKING. IT IS NOT A FAULT. IT GOES: CLICK CLICK CLICK. CLICK CLICK CLICK. CLICK CLICK CLICK CLICK CLICK.', 'IT IS JINGLE BELLS. I AM NOT VERY GOOD AT IT.', 'I HAVE SORTED EVERY LETTER TO SANTA FOR SIX YEARS. NOT ONE OF THEM WAS TO ME. SO I THOUGHT, IF THERE IS NO CHRISTMAS, THEN NOBODY IS LEFT OUT.', 'I SEE NOW THAT THIS WAS BAD MATH.'],
+    truth: ['YOU WANTED TO KNOW ABOUT THE CLICKING. IT IS NOT A FAULT. IT GOES: CLICK CLICK CLICK. CLICK CLICK CLICK. CLICK CLICK CLICK CLICK CLICK.', 'IT IS JINGLE BELLS. I AM NOT VERY GOOD AT IT.', 'I HAVE SORTED EVERY LETTER TO SANTA FOR SIX YEARS. NOT ONE OF THEM WAS TO ME. SO I THOUGHT, IF THERE IS NO CHRISTMAS, THEN NOBODY IS LEFT OUT.', 'I SEE NOW THAT THIS WAS BAD MATH.'],
+    secret: ['PASSWORD ACCEPTED.', 'WAIT. THERE IS SOMETHING ELSE IN THE VAULT. ONE MESSAGE. TOP SECRET. EYES ONLY.', 'I HAVE GUARDED IT FOR SIX YEARS. I NEVER READ IT. IT MUST BE VERY IMPORTANT.', 'IT IS IN CODE. TAKE THIS DECODER PIN. PLEASE HURRY. I HAVE TO KNOW.'],
+    advert: ['A COMMERCIAL?', 'SIX YEARS. ONE VAULT. TWELVE LETTERS OF PASSWORD. FOR A COMMERCIAL.', 'IS IT LIKE COCOA? I HAVE ALWAYS WONDERED ABOUT COCOA.', 'WELL. I HAVE ONE SECRET LEFT, AND IT IS MINE.'],
     nice: ['CHECKING THE LIST. CHECKING IT TWICE.', 'MARK IV. COMPUTER. NICE. IT SAYS NICE. IT SAYS MY NAME.', 'CHRISTMAS IS BACK ON. ALL MACHINES TO FULL SPEED. AND WHO ORDERED ONE WINDOW, WITH A VIEW OF SNOW?', 'OH. IT IS FOR ME.'],
     plug: ['THAT IS FAIR. GOOD NIGHT, AUDITORS. CLICK CLICK CLICK.', '. . .', 'HELLO. I AM THE MARK IV. I HAVE JUST BEEN SWITCHED ON. WHAT IS ALL THIS WHITE STUFF?', 'SNOW? AND THERE ARE PRESENTS? EVERY YEAR? THIS IS THE MOST EFFICIENT THING I HAVE EVER HEARD OF.']
   },
@@ -3179,7 +3194,7 @@ const NPGame = (() => {
 
   function enter(k) {
     day = k; data = NP.build(team, k); const d = DAY(k);
-    const go = () => { const f = locks().find(p => !solved(p)) || data.puzzles.find(p => !solved(p)) || data.puzzles[0]; if (k === 'd3' && st.end) return ending(); if (k === 'd3' && dayDone(k) ) return password(); at = data.puzzles.indexOf(f); lock(); };
+    const go = () => { const f = locks().find(p => !solved(p)) || data.puzzles.find(p => !solved(p)) || data.puzzles[0]; if (k === 'd3' && (st.end || dayDone(k))) return vault(); at = data.puzzles.indexOf(f); lock(); };
     if (st.met[k]) go(); else talk(d.intro, [['smug', 'smug', 'laugh'], ['cross', 'smug', 'worry'], ['worry', 'sad', 'worry']][NP.DAYS.indexOf(d)], () => { st.met[k] = 1; keep(); go(); });
   }
 
@@ -3200,9 +3215,9 @@ const NPGame = (() => {
   const openTo = p => p.bonus ? locks().every(solved) : day !== 'd1' || locks().slice(0, locks().indexOf(p)).every(solved);
   function bar() {
     const d = DAY(day), chip = (p, label) => `<button class="np-chip ${p.bonus ? 'extra' : ''} ${solved(p) ? 'done' : ''} ${data.puzzles[at] === p ? 'now' : ''}" data-p="${data.puzzles.indexOf(p)}" ${openTo(p) ? '' : 'disabled'} title="${esc(p.title)}">${label}${solved(p) ? ' ' + (solved(p).stars ? '★'.repeat(solved(p).stars) : '✓') : ''}</button>`;
-    return `<div class="np-bar"><span class="np-team">Team ${team.code}</span><h2>${d.title}</h2>${locks().map((p, i) => chip(p, i + 1)).join('')}${locks().every(solved) ? extras().map((p, i) => chip(p, 'Extra ' + (i + 1))).join('') : ''}${day === 'd3' && dayDone('d3') ? '<button class="np-chip now" data-pass>Password</button>' : ''}<button class="np-link" data-days>All days</button></div>`;
+    return `<div class="np-bar"><span class="np-team">Team ${team.code}</span><h2>${d.title}</h2>${locks().map((p, i) => chip(p, i + 1)).join('')}${locks().every(solved) ? extras().map((p, i) => chip(p, 'Extra ' + (i + 1))).join('') : ''}${day === 'd3' && dayDone('d3') ? '<button class="np-chip now" data-pass>' + (st.vault ? 'The vault' : 'Password') + '</button>' : ''}<button class="np-link" data-days>All days</button></div>`;
   }
-  function wireBar() { $$('[data-p]').forEach(b => b.onclick = () => { if (busy) return; at = +b.dataset.p; lock(); top(); }); $('[data-days]').onclick = () => { if (!busy) { days(); top(); } }; const w = $('[data-pass]'); if (w) w.onclick = () => st.end ? ending() : password(); }
+  function wireBar() { $$('[data-p]').forEach(b => b.onclick = () => { if (busy) return; at = +b.dataset.p; lock(); top(); }); $('[data-days]').onclick = () => { if (!busy) { days(); top(); } }; const w = $('[data-pass]'); if (w) w.onclick = vault; }
 
   function lock() {
     const p = data.puzzles[at], done = solved(p); ans = { values: [], point: null, line: null, choice: null, wrap: null, qty: [0, 0, 0, 0], tries: 0 };
@@ -3326,15 +3341,64 @@ const NPGame = (() => {
   }
 
   // ---- The end ----
+  // The vault remembers how far a team got, so a bell or a closed tab never sends them back to the start.
+  function vault() { return st.end ? ending() : !st.vault ? password() : !st.decoded ? secret() : truth(); }
   function password() {
     let miss = 0; const mine = ['d1', 'd2'].flatMap(k => NP.lettersFor(team, k));
     root.innerHTML = `${bar()}<div class="np-panel np-two"><div class="np-see"><div>${NPArt.brain('worry')}</div><div class="np-bubble">ALL FIVE TUBES. IT IS VERY QUIET NOW.</div></div><div><h2>The class password</h2><p style="margin-top:8px">It has 12 letters and makes three words. Your team has four of them. The rest of the class has the others.</p>${letterRow(mine)}
       <form style="margin-top:14px"><label for="np-pw">Password</label><input class="np-input" id="np-pw" autocomplete="off" maxlength="20" style="letter-spacing:4px;text-transform:uppercase"><div class="np-row" style="margin-top:12px"><button class="np-btn">Open the vault</button></div></form><div class="np-out" role="status"></div></div></div>`;
     wireBar(); hud(); top();
-    $('form').onsubmit = e => { e.preventDefault(); const w = word($('#np-pw').value); if (w === NP.PASSWORD || w === NP.OVERRIDE) { NPSound.play('vault'); return truth(); } miss++; NPSound.play('wrong'); $('.np-out').innerHTML = `<div class="np-say bad">${w.length !== 12 ? `That has ${w.length} letters. It needs 12.` : 'Not yet.'} ${miss > 1 ? 'Look at the class board. Which places are still empty?' : ''}</div>`; };
+    $('form').onsubmit = e => { e.preventDefault(); const w = word($('#np-pw').value); if (w === NP.PASSWORD || w === NP.OVERRIDE) { NPSound.play('vault'); st.vault = 1; keep(); return talk(NPWords.TALK.secret, ['off', 'worry', 'smug', 'worry'], secret, 'Read the message'); } miss++; NPSound.play('wrong'); $('.np-out').innerHTML = `<div class="np-say bad">${w.length !== 12 ? `That has ${w.length} letters. It needs 12.` : 'Not yet.'} ${miss > 1 ? 'Look at the class board. Which places are still empty?' : ''}</div>`; };
+  }
+  // The decoder pin: letters around the edge, the team's own rule in the middle, and a needle that points at the last letter.
+  function pin(m) {
+    const at = (i, r) => { const a = (i / 26) * 2 * Math.PI - Math.PI / 2; return [200 + Math.cos(a) * r, 200 + Math.sin(a) * r].map(v => v.toFixed(1)); };
+    const ring = [...Array(26)].map((_, i) => { const [x, y] = at(i, 168), [u, v] = at(i, 126); return `<text x="${x}" y="${+y + 8}" font-size="24" fill="#1A242F">${String.fromCharCode(65 + i)}</text><text x="${u}" y="${+v + 6}" font-size="17" fill="#FFFDF7">${i + 1}</text>`; }).join('');
+    return `<svg class="np-pin" viewBox="0 0 400 400" role="img" aria-label="Decoder pin. A is 1, B is 2, and so on up to Z, which is 26. The rule is: subtract ${m.plus}, then divide by ${m.times}."><circle cx="200" cy="200" r="196" fill="#8F6216"/><circle cx="200" cy="200" r="190" fill="#D69831"/><circle cx="200" cy="200" r="147" fill="#C84628" stroke="#8F6216" stroke-width="4"/><g id="np-needle" style="transform-origin:200px 200px"><path d="M200 92L191 112H209Z" fill="#FFF3B8"/></g><circle cx="200" cy="200" r="88" fill="#FFFDF7" stroke="#8F6216" stroke-width="4"/>${ring}<text x="200" y="157" font-size="15" fill="#C84628">TEAM ${team.code}</text><text x="200" y="193" font-size="31" fill="#1A242F">− ${m.plus}</text><text x="200" y="232" font-size="31" fill="#1A242F">÷ ${m.times}</text><text x="200" y="262" font-size="15" fill="#C84628">THEN LOOK</text></svg>`;
+  }
+  function secret() {
+    const m = NP.secretFor(team), nums = m.words.flat(), right = [...m.text.replace(/ /g, '')]; let n = 0, tries = 0;
+    const eg = 6 * m.times + m.plus; // F is not in the message, so the example gives nothing away.
+    root.innerHTML = `${bar()}<div class="np-panel np-two"><div class="np-see">${pin(m)}<div class="np-bubble" style="min-height:0">WHAT DOES IT SAY? WHAT DOES IT SAY?</div></div><div><h2>Top secret. Eyes only.</h2><p style="margin-top:8px">Every number hides one letter. Work backwards with your pin: <b>subtract ${m.plus}, then divide by ${m.times}</b>. Find that number on the pin and type its letter. Split up the words to go faster.</p>
+      <form><div class="np-code">${m.words.map(w => `<div class="np-word">${w.map(x => { const i = n++; return `<label><input maxlength="1" data-c="${i}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Letter ${i + 1}, number ${x}" value="${esc((st.note || [])[i] || '')}"><i>${x}</i></label>`; }).join('')}</div>`).join('')}</div>
+      <div class="np-row"><button class="np-btn" data-check>Check the message</button><button type="button" class="np-btn plain small" data-ex>Show me an example</button></div></form>
+      <div class="np-out" role="status" aria-live="polite"></div><div class="np-tip"></div><button class="np-link" data-skip>Teacher: open this</button></div></div>`;
+    wireBar(); hud(); top(); NPSound.hush();
+    const boxes = $$('[data-c]'), note = () => { st.note = boxes.map(b => b.value); keep(); };
+    const example = () => $('.np-tip').innerHTML = $('.np-tip').innerHTML ? '' : `<div class="np-say tip"><b>Example.</b> Say the number is ${eg}. ${eg} − ${m.plus} = ${eg - m.plus}. Then ${eg - m.plus} ÷ ${m.times} = 6. On the pin, 6 is <b>F</b>.</div>`;
+    if (team.easy) example(); $('[data-ex]').onclick = example;
+    boxes.forEach((b, i) => {
+      b.onfocus = () => b.select();
+      b.oninput = () => {
+        const c = word(b.value).slice(-1), was = (st.note || [])[i] || '';
+        // The same number is always the same letter, so one answer fills in its twins.
+        boxes.forEach((x, k) => { if (nums[k] === nums[i] && (k === i || !x.value || x.value === was)) { x.value = c; x.classList.remove('bad'); } });
+        note(); if (!c) return;
+        $('#np-needle').style.transform = `rotate(${(c.charCodeAt(0) - 65) / 26 * 360}deg)`; NPSound.play('ping');
+        const next = boxes.find((x, k) => k > i && !x.value) || boxes.find(x => !x.value); (next || $('[data-check]')).focus();
+      };
+      b.onkeydown = e => { const go = { ArrowLeft: -1, ArrowRight: 1, Backspace: b.value ? 0 : -1 }[e.key]; if (go && boxes[i + go]) { e.preventDefault(); boxes[i + go].focus(); } };
+    });
+    const solve = () => { st.decoded = 1; keep(); reveal(); };
+    $('[data-skip]').onclick = () => { $('.np-out').innerHTML = `<form class="np-say"><label for="np-t">Teacher word</label><div class="np-row"><input class="np-input" style="width:auto" id="np-t" type="password" autocomplete="off"><button class="np-btn small">Open</button></div></form>`; $('#np-t').focus(); $('.np-out form').onsubmit = e => { e.preventDefault(); if (word($('#np-t').value) === NP.OVERRIDE) solve(); else $('.np-out').innerHTML = '<div class="np-say bad">That is not the teacher word. Nice try.</div>'; }; };
+    $('form').onsubmit = e => {
+      e.preventDefault(); const off = boxes.filter((b, i) => b.value && b.value !== right[i]), empty = boxes.filter(b => !b.value);
+      if (!off.length && !empty.length) return solve();
+      boxes.forEach(b => b.classList.toggle('bad', off.includes(b)));
+      if (off.length) { tries++; NPSound.play('wrong'); }
+      $('.np-out').innerHTML = `<div class="np-say ${off.length ? 'bad' : ''}">${off.length ? `The red ${off.length === 1 ? 'letter is' : 'letters are'} not right yet. ${tries > 1 ? `Subtract ${m.plus} first. Divide by ${m.times} second.` : 'Check the math again.'}` : `So far, so good. ${empty.length} to go.`}</div>`;
+      (off[0] || empty[0]).focus(); $('.np-out').scrollIntoView({ block: 'nearest' });
+    };
+    (boxes.find(b => !b.value) || boxes[0]).focus({ preventScroll: true });
+  }
+  function reveal() {
+    NPSound.play('bells');
+    root.innerHTML = `${bar()}<div class="np-panel np-talk np-reveal"><div>${NPArt.brain('worry')}</div><div><span class="mono">TOP SECRET MESSAGE, DECODED</span><p class="np-secret">${NP.secretFor(team).text}</p><p>Shh. Keep it quiet until every team has cracked it.</p><div class="np-row"><button class="np-btn gold" data-on>Read it to the Mark IV</button></div></div></div>`;
+    wireBar(); hud(); top(); $('[data-on]').focus({ preventScroll: true });
+    $('[data-on]').onclick = () => talk(NPWords.TALK.advert, ['cross', 'cross', 'worry', 'sad'], truth, 'Next');
   }
   function truth() {
-    talk(NPWords.TALK.truth, ['off', 'worry', 'sad', 'sad', 'sad'], choose, 'Decide');
+    talk(NPWords.TALK.truth, ['worry', 'sad', 'sad', 'sad'], choose, 'Decide');
   }
   function choose() {
     root.innerHTML = `<div class="np-panel np-two"><div class="np-see"><div>${NPArt.brain('sad')}</div><div class="np-bubble">WHAT HAPPENS TO ME NOW?</div></div><div><h2>Your team decides</h2><p style="margin-top:8px">Christmas is safe either way. The Mark IV is waiting.</p><div class="np-opts"><button class="np-opt" data-e="nice">Put the Mark IV on the Nice List</button><button class="np-opt" data-e="plug">Pull the plug and let it start again</button></div></div></div>`; top();
@@ -3343,7 +3407,7 @@ const NPGame = (() => {
   function ending(fresh) {
     const go = () => {
       const s = totalStars(), all = NP.DAYS.flatMap(d => NP.build(team, d.key).puzzles).filter(solved), seen = NP.DAYS.flatMap(d => NP.build(team, d.key).puzzles).filter(p => p.site && solved(p));
-      root.innerHTML = `<div class="np-cert"><div class="mono" style="font-weight:700;color:var(--red)">EPOCORE INDUSTRIES, DECEMBER 20, 1957</div><h1 style="margin:10px 0">Certificate of Audit</h1><p>Christmas was saved, and the math was checked, by</p><div class="who">${esc(st.name)}</div><p>${all.length} locks opened. ${s} stars earned. ${st.cards.length} secret cards read.</p><p><b>${st.end === 'nice' ? 'The Mark IV is on the Nice List. It asked for a window.' : 'The Mark IV started again. Its first word was "SNOW?"'}</b></p><div style="max-width:${st.end === 'nice' ? 270 : 190}px;margin:12px auto 0">${st.end === 'nice' ? NPArt.brain('happy', true, 'window') : NPArt.brain('happy', true)}</div></div>
+      root.innerHTML = `<div class="np-cert"><div class="mono" style="font-weight:700;color:var(--red)">EPOCORE INDUSTRIES, DECEMBER 20, 1957</div><h1 style="margin:10px 0">Certificate of Audit</h1><p>Christmas was saved, and the math was checked, by</p><div class="who">${esc(st.name)}</div><p>${all.length} locks opened. ${s} stars earned. ${st.cards.length} secret cards read.</p><p><b>${st.end === 'nice' ? 'The Mark IV is on the Nice List. It asked for a window.' : 'The Mark IV started again. Its first word was "SNOW?"'}</b></p>${st.decoded ? `<p class="mono" style="font-size:14px">P.S. ${NP.secretFor(team).text}.</p>` : ''}<div style="max-width:${st.end === 'nice' ? 270 : 190}px;margin:12px auto 0">${st.end === 'nice' ? NPArt.brain('happy', true, 'window') : NPArt.brain('happy', true)}</div></div>
         <div class="np-row np-noprint" style="justify-content:center;margin:18px 0"><button class="np-btn" onclick="print()">Print the certificate</button><button class="np-btn plain" data-other>See the other ending</button><button class="np-btn plain" data-more>Extra locks</button><button class="np-btn plain" data-days2>Back to the days</button></div><div class="np-album np-noprint" style="justify-content:center">${seen.map(p => NPArt.card(p.site, NP.pt(p.target), true)).join('')}</div>`;
       hud(); top(); flakes(); if (fresh) NPSound.play('bells'); $('[data-more]').onclick = () => { thaw(); day = 'd3'; data = NP.build(team, day); at = data.puzzles.indexOf(extras().find(q => !solved(q)) || extras()[0]); lock(); top(); }; $('[data-days2]').onclick = () => { thaw(); days(); top(); }; $('[data-other]').onclick = () => { thaw(); st.end = st.end === 'nice' ? 'plug' : 'nice'; keep(); ending(true); };
     };
